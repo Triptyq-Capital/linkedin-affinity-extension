@@ -106,5 +106,5 @@ const req = https.request(options, (res) => {
   });
 });
 
-req.on('error', (e) => console.error('Request error:', e.message));
+req.on('error', (e) => console.error('Request error:', String(e.message).replace(/[\r\n]/g, ' ')));
 req.end();
