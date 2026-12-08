@@ -1438,8 +1438,12 @@ function extractMessagesFromNote(noteContent) {
   // Convert <strong> and <b> back to **
   normalized = normalized.replace(/<strong>([^<]*)<\/strong>/gi, '**$1**');
   normalized = normalized.replace(/<b>([^<]*)<\/b>/gi, '**$1**');
-  // Strip other HTML tags but keep content
-  normalized = normalized.replace(/<[^>]+>/g, '');
+  // Strip other HTML tags (fixed-point loop prevents nested multi-char bypasses)
+  let prevNormalized;
+  do {
+    prevNormalized = normalized;
+    normalized = normalized.replace(/<[^>]*>/g, '');
+  } while (normalized !== prevNormalized);
 
   const lines = normalized.split('\n');
   let currentMessage = '';
@@ -2399,8 +2403,19 @@ async function getDashboardDataFresh() {
   const recentActivity = notesThisWeek.slice(0, 5).map(note => {
     // Extract title from note content
     let title = 'Note added';
-    const urlMatch = note.content?.match(/linkedin\.com\/messaging\/thread\/[^\s]+/);
-    if (urlMatch) {
+    const noteUrls = note.content?.match(/https?:\/\/[^\s)]+/g) || [];
+    const hasLinkedInThread = noteUrls.some((rawUrl) => {
+      try {
+        const parsed = new URL(rawUrl);
+        return (
+          (parsed.hostname === 'linkedin.com' || parsed.hostname.endsWith('.linkedin.com')) &&
+          parsed.pathname.startsWith('/messaging/thread/')
+        );
+      } catch {
+        return false;
+      }
+    });
+    if (hasLinkedInThread) {
       title = 'LinkedIn conversation';
     }
 

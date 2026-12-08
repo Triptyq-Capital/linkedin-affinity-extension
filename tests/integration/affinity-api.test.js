@@ -294,11 +294,19 @@ describeIfApiKey('Affinity API Integration Tests', () => {
 
       await addNote(testPerson.id, noteContent);
 
-      // Now check if we can detect the duplicate
+      // Now check if we can detect the duplicate (strict URL token match)
       const notes = await getNotesForPerson(testPerson.id);
-      const isDuplicate = notes.some(note =>
-        note.content && note.content.includes(conversationUrl)
-      );
+      const isDuplicate = notes.some((note) => {
+        if (!note.content) return false;
+        const urls = note.content.match(/https?:\/\/[^\s)]+/g) || [];
+        return urls.some((rawUrl) => {
+          try {
+            return new URL(rawUrl).href === conversationUrl;
+          } catch {
+            return false;
+          }
+        });
+      });
 
       expect(isDuplicate).toBe(true);
     });
