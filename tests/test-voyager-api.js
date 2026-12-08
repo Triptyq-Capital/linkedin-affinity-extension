@@ -18,8 +18,13 @@ if (!cookies.li_at || !cookies.JSESSIONID) {
   process.exit(1);
 }
 
-// Get username from command line or use default
-const username = process.argv[2] || 'satlouis';
+// Get username from command line or use default (strict allowlist)
+const rawUsername = process.argv[2] || 'satlouis';
+if (!/^[A-Za-z0-9_-]+$/.test(rawUsername)) {
+  console.error('Invalid LinkedIn username format');
+  process.exit(1);
+}
+const username = encodeURIComponent(rawUsername);
 
 console.log('Testing Voyager API for profile:', username);
 console.log('---');
@@ -106,5 +111,5 @@ const req = https.request(options, (res) => {
   });
 });
 
-req.on('error', (e) => console.error('Request error:', String(e.message).replace(/[\r\n]/g, ' ')));
+req.on('error', (e) => console.error('Request failed with error code:', e.code || 'UNKNOWN'));
 req.end();
