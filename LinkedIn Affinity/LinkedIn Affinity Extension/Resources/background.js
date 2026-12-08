@@ -541,6 +541,7 @@ function resetCaches() {
   currentUserCache = null;
   dashboardDataCache = null;
   dashboardDataCacheTime = 0;
+  dashboardRefreshInProgress = false;
   listCountsCache = {};
   listCountsCacheTime = 0;
 }
